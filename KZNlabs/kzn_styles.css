@@ -1,0 +1,733 @@
+/* ═══════════════════════════════════════════════════════════
+   KZN LABS — Terminal / Hacker Interface
+   Pure black + neon green, monospace, CRT vibe
+═══════════════════════════════════════════════════════════ */
+
+/* ─── VARIABLES ───────────────────────────────────────────── */
+:root {
+  --g:        #00ff41;       /* primary neon green */
+  --g-dim:    #00cc33;       /* dim green */
+  --g-dimmer: #007a1f;       /* very dim */
+  --g-glow:   rgba(0,255,65,0.18);
+  --g-glow2:  rgba(0,255,65,0.06);
+  --red:      #E8002D;
+  --red-glow: rgba(232,0,45,0.3);
+  --black:    #000000;
+  --dark:     #010a01;
+  --white:    #c8ffc8;       /* soft green-white for readability */
+  --amber:    #ffb000;
+  --cyan:     #00ffff;
+
+  --font:     'Courier New', Courier, monospace;
+  --scanline-h: 3px;
+}
+
+/* ─── RESET ────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--black);
+  color: var(--g);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: none; /* Keep pixelated feel */
+}
+
+/* ─── SCROLLABLE INNER ───────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--black); }
+::-webkit-scrollbar-thumb { background: var(--g-dimmer); }
+
+/* ═══════════════════════════════════════════════════════════
+   CRT EFFECTS
+═══════════════════════════════════════════════════════════ */
+
+/* Scanlines overlay */
+.scanline {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0,0,0,0.25) 2px,
+    rgba(0,0,0,0.25) 4px
+  );
+  animation: scanline-move 8s linear infinite;
+}
+
+@keyframes scanline-move {
+  0%   { background-position: 0 0; }
+  100% { background-position: 0 100%; }
+}
+
+/* Vignette + subtle CRT warp */
+.crt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 60%,
+    rgba(0,0,0,0.65) 100%
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MATRIX CANVAS
+═══════════════════════════════════════════════════════════ */
+#matrix-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+}
+
+#matrix-canvas.visible {
+  opacity: 1;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SCREEN MANAGEMENT
+═══════════════════════════════════════════════════════════ */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  flex-direction: column;
+}
+
+.screen.active {
+  display: flex;
+}
+
+/* Flash effect for transitions */
+.flash {
+  animation: flash-anim 0.15s steps(1) forwards;
+}
+
+@keyframes flash-anim {
+  0%   { filter: brightness(0); }
+  33%  { filter: brightness(20); }
+  66%  { filter: brightness(0); }
+  100% { filter: brightness(1); }
+}
+
+/* Glitch on whole body */
+.glitch-body {
+  animation: glitch-body-anim 0.3s steps(2) forwards;
+}
+
+@keyframes glitch-body-anim {
+  0%   { transform: skewX(0deg); filter: hue-rotate(0deg); }
+  25%  { transform: skewX(-3deg) translateX(4px); filter: hue-rotate(90deg); }
+  50%  { transform: skewX(3deg) translateX(-4px); filter: hue-rotate(180deg); }
+  75%  { transform: skewX(-1deg) translateX(2px); }
+  100% { transform: skewX(0deg); filter: hue-rotate(0deg); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   BOOT SCREEN
+═══════════════════════════════════════════════════════════ */
+#boot-screen {
+  background: var(--black);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* Floating binary background */
+.binary-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+  opacity: 0.06;
+  font-size: 11px;
+  color: var(--g);
+  line-height: 1.4;
+  word-break: break-all;
+  padding: 10px;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Boot window */
+.boot-window {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 740px;
+  border: 1px solid var(--g-dim);
+  background: rgba(0, 10, 0, 0.92);
+  box-shadow:
+    0 0 0 1px var(--g-dimmer),
+    0 0 30px var(--g-glow),
+    0 0 80px var(--g-glow2),
+    inset 0 0 30px rgba(0,255,65,0.03);
+  animation: window-flicker 0.1s steps(1) 3;
+}
+
+@keyframes window-flicker {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.85; }
+}
+
+/* Chrome bar */
+.boot-window__chrome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: rgba(0,255,65,0.06);
+  border-bottom: 1px solid var(--g-dimmer);
+  font-size: 11px;
+  color: var(--g-dim);
+}
+
+.chrome-controls {
+  display: flex;
+  gap: 5px;
+}
+
+.chrome-btn {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--g-dimmer);
+  background: transparent;
+}
+
+.chrome-title {
+  flex: 1;
+  text-align: center;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+
+.chrome-status {
+  font-size: 10px;
+  color: var(--amber);
+  animation: blink-slow 1.2s step-end infinite;
+}
+
+@keyframes blink-slow {
+  50% { opacity: 0; }
+}
+
+/* Sysinfo bar */
+.boot-sysinfo {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 14px;
+  font-size: 10px;
+  color: var(--g-dimmer);
+  border-bottom: 1px solid rgba(0,255,65,0.05);
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Logo / ASCII art */
+.boot-logo {
+  padding: 16px 14px 8px;
+  text-align: center;
+}
+
+.boot-logo__ascii {
+  font-size: clamp(6px, 1.6vw, 12px);
+  line-height: 1.2;
+  color: var(--g);
+  text-shadow: 0 0 8px var(--g), 0 0 20px var(--g-glow);
+  letter-spacing: 0.02em;
+  overflow-x: auto;
+}
+
+.boot-logo__sub {
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--g-dim);
+  text-shadow: 0 0 10px var(--g-glow);
+}
+
+/* Glitch text */
+.glitch-text {
+  position: relative;
+  display: inline-block;
+}
+
+.glitch-text::before,
+.glitch-text::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.glitch-text::before {
+  color: var(--cyan);
+  animation: glitch-1 3s infinite linear;
+  clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+  transform: translateX(0);
+}
+
+.glitch-text::after {
+  color: var(--red);
+  animation: glitch-2 3s infinite linear;
+  clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+}
+
+@keyframes glitch-1 {
+  0%, 90%, 100% { transform: translateX(0); opacity: 0; }
+  92%            { transform: translateX(-3px); opacity: 1; }
+  94%            { transform: translateX(3px); opacity: 1; }
+  96%            { transform: translateX(-2px); opacity: 1; }
+  98%            { transform: translateX(0); opacity: 0; }
+}
+
+@keyframes glitch-2 {
+  0%, 88%, 100% { transform: translateX(0); opacity: 0; }
+  90%            { transform: translateX(3px); opacity: 1; }
+  93%            { transform: translateX(-3px); opacity: 1; }
+  97%            { transform: translateX(2px); opacity: 1; }
+  99%            { transform: translateX(0); opacity: 0; }
+}
+
+/* Progress area */
+.boot-progress-area {
+  padding: 12px 16px 16px;
+}
+
+/* Boot log */
+.boot-log {
+  height: 120px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  font-size: 11.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.boot-log .log-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  animation: fade-in-line 0.15s ease forwards;
+}
+
+.log-line .log-prefix { color: var(--g-dimmer); min-width: 12px; }
+.log-line .log-ok     { color: var(--g); }
+.log-line .log-warn   { color: var(--amber); }
+.log-line .log-err    { color: var(--red); }
+.log-line .log-info   { color: var(--g-dim); }
+
+@keyframes fade-in-line {
+  from { opacity: 0; transform: translateX(-4px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Progress bar */
+.boot-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--g-dim);
+  margin-bottom: 6px;
+  letter-spacing: 0.05em;
+}
+
+#bar-pct {
+  color: var(--g);
+  font-weight: bold;
+  text-shadow: 0 0 8px var(--g);
+}
+
+.boot-bar {
+  position: relative;
+  width: 100%;
+  height: 22px;
+  border: 1px solid var(--g-dimmer);
+  background: rgba(0,255,65,0.03);
+  overflow: hidden;
+}
+
+/* Block-fill progress — injected as spans via JS */
+.boot-bar__blocks {
+  display: flex;
+  height: 100%;
+  gap: 1px;
+  padding: 2px;
+  flex-wrap: nowrap;
+}
+
+.bar-block {
+  flex: 1;
+  background: var(--g);
+  box-shadow: 0 0 4px var(--g), 0 0 8px var(--g-glow);
+  transition: opacity 0.05s;
+  min-width: 0;
+}
+
+.bar-block.empty {
+  background: rgba(0,255,65,0.08);
+  box-shadow: none;
+}
+
+.boot-bar__fill {
+  display: none; /* using block method */
+}
+
+.boot-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--g-dimmer);
+  margin-top: 5px;
+}
+
+/* Skip hint */
+.boot-skip {
+  padding: 10px 16px;
+  font-size: 10px;
+  color: var(--g-dimmer);
+  text-align: center;
+  border-top: 1px solid rgba(0,255,65,0.05);
+  letter-spacing: 0.08em;
+  animation: blink-slow 2s step-end infinite;
+}
+
+.boot-skip kbd {
+  font-family: var(--font);
+  color: var(--g);
+  border: 1px solid var(--g-dimmer);
+  padding: 1px 5px;
+  font-size: 10px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ACCESS SCREEN
+═══════════════════════════════════════════════════════════ */
+#access-screen {
+  background: var(--black);
+  align-items: center;
+  justify-content: center;
+}
+
+.access-inner {
+  text-align: center;
+}
+
+.access-lines {
+  font-size: clamp(14px, 3vw, 22px);
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 12px var(--g), 0 0 30px var(--g-glow);
+}
+
+.access-line {
+  display: block;
+  opacity: 0;
+  animation: access-appear 0.2s steps(1) forwards;
+  margin: 6px 0;
+}
+
+.access-line.granted {
+  color: var(--g);
+  font-size: clamp(20px, 5vw, 42px);
+  font-weight: bold;
+  letter-spacing: 0.25em;
+  text-shadow:
+    0 0 10px var(--g),
+    0 0 30px var(--g),
+    0 0 60px var(--g-glow);
+  animation: access-appear 0.2s steps(1) forwards,
+             granted-pulse 0.4s ease 0.2s;
+}
+
+@keyframes access-appear {
+  to { opacity: 1; }
+}
+
+@keyframes granted-pulse {
+  0%, 100% { text-shadow: 0 0 10px var(--g), 0 0 30px var(--g), 0 0 60px var(--g-glow); }
+  50%       { text-shadow: 0 0 20px var(--g), 0 0 60px var(--g), 0 0 120px var(--g-glow); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MAIN TERMINAL
+═══════════════════════════════════════════════════════════ */
+#terminal-screen {
+  background: rgba(0,0,0,0.88);
+  display: none; /* overridden when active */
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+#terminal-screen.active {
+  display: flex;
+}
+
+/* Status bar */
+.term-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--g-dimmer);
+  background: rgba(0,255,65,0.03);
+  font-size: 11px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.term-statusbar__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.term-statusbar__right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.term-logo-text {
+  font-size: 13px;
+  font-style: italic;
+  color: var(--white);
+  text-shadow: 0 0 10px var(--g-glow);
+  letter-spacing: 0.02em;
+}
+
+.term-logo-text strong {
+  font-style: normal;
+  font-weight: bold;
+}
+
+.dot-red { color: var(--red); text-shadow: 0 0 8px var(--red-glow); }
+
+.sep { color: var(--g-dimmer); }
+
+.status-badge {
+  font-size: 10px;
+  color: var(--g-dimmer);
+  letter-spacing: 0.05em;
+}
+
+.status-badge.online {
+  color: var(--g);
+  text-shadow: 0 0 6px var(--g);
+}
+
+/* Terminal body */
+.term-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 14px 8px;
+  font-size: clamp(12px, 1.6vw, 14px);
+  line-height: 1.6;
+}
+
+/* Terminal output lines */
+.t-line {
+  display: block;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+
+.t-line.t-cmd {
+  color: var(--white);
+  margin-top: 10px;
+}
+
+.t-line.t-cmd::before {
+  content: 'kzn@labs:~$ ';
+  color: var(--g);
+  text-shadow: 0 0 6px var(--g-glow);
+}
+
+.t-line.t-out   { color: var(--g-dim); }
+.t-line.t-head  {
+  color: var(--g);
+  font-weight: bold;
+  text-shadow: 0 0 8px var(--g), 0 0 16px var(--g-glow);
+  letter-spacing: 0.08em;
+}
+.t-line.t-sub   { color: var(--g-dim); letter-spacing: 0.04em; }
+.t-line.t-accent { color: var(--amber); }
+.t-line.t-red   { color: var(--red); text-shadow: 0 0 8px var(--red-glow); }
+.t-line.t-cyan  { color: var(--cyan); }
+.t-line.t-dim   { color: var(--g-dimmer); }
+.t-line.t-blank { margin: 4px 0; }
+.t-line.t-border{
+  color: var(--g-dimmer);
+  letter-spacing: 0.02em;
+}
+
+/* Typewriter chars appear one at a time */
+.t-char {
+  animation: char-appear 0.01s steps(1) forwards;
+  opacity: 0;
+}
+
+@keyframes char-appear {
+  to { opacity: 1; }
+}
+
+/* Inline badges */
+.t-badge {
+  display: inline-block;
+  border: 1px solid var(--g-dimmer);
+  padding: 0 6px;
+  font-size: 11px;
+  margin: 1px 2px;
+  color: var(--g);
+}
+
+/* Command input row */
+.term-input-row {
+  display: flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-top: 1px solid var(--g-dimmer);
+  flex-shrink: 0;
+  position: relative;
+  gap: 0;
+}
+
+.prompt {
+  color: var(--g);
+  text-shadow: 0 0 6px var(--g-glow);
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.input-wrap {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  font-size: 14px;
+  color: var(--white);
+}
+
+.input-text {
+  white-space: pre;
+}
+
+.cursor-blink {
+  color: var(--g);
+  text-shadow: 0 0 8px var(--g);
+  animation: cur-blink 0.9s step-end infinite;
+  font-size: 14px;
+  line-height: 1;
+}
+
+@keyframes cur-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+/* Hidden real input to capture keystrokes */
+.real-input {
+  position: absolute;
+  opacity: 0;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  cursor: text;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--font);
+  caret-color: transparent;
+}
+
+/* Hints bar */
+.term-hints {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-top: 1px solid rgba(0,255,65,0.05);
+  background: rgba(0,255,65,0.02);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.term-hints .dim { color: var(--g-dimmer); font-size: 10px; }
+
+.hint-btn {
+  background: none;
+  border: 1px solid var(--g-dimmer);
+  color: var(--g-dim);
+  font-family: var(--font);
+  font-size: 11px;
+  padding: 2px 8px;
+  cursor: pointer;
+  transition: all 0.1s;
+  letter-spacing: 0.05em;
+}
+
+.hint-btn:hover,
+.hint-btn:focus {
+  background: var(--g-glow);
+  border-color: var(--g);
+  color: var(--g);
+  text-shadow: 0 0 6px var(--g);
+  box-shadow: 0 0 8px var(--g-glow);
+  outline: none;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MONO UTILITY
+═══════════════════════════════════════════════════════════ */
+.mono { font-family: var(--font); }
+.glow { text-shadow: 0 0 8px var(--g), 0 0 20px var(--g-glow); }
+
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════════════ */
+@media (max-width: 600px) {
+  html, body { font-size: 12px; }
+
+  .boot-logo__ascii { font-size: 5px; }
+  .boot-window { border: 1px solid var(--g-dimmer); }
+  .boot-sysinfo { font-size: 9px; }
+
+  .term-statusbar__right { display: none; }
+  .term-body { padding: 10px 10px 6px; }
+  .term-input-row { padding: 6px 10px; }
+  .term-hints { padding: 4px 10px; gap: 4px; }
+  .hint-btn { font-size: 10px; padding: 1px 5px; }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   REDUCED MOTION
+═══════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

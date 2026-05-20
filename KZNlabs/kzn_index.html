@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="KZN Labs — A blockchain research and development collective." />
+  <title>KZN Labs // SYSTEM INIT</title>
+  <link rel="stylesheet" href="kzn_styles.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════
+       SCANLINE + CRT OVERLAY (always on top)
+  ═══════════════════════════════════════════ -->
+  <div class="crt-overlay" aria-hidden="true"></div>
+  <div class="scanline" aria-hidden="true"></div>
+
+  <!-- ═══════════════════════════════════════════
+       MATRIX RAIN BACKGROUND
+  ═══════════════════════════════════════════ -->
+  <canvas id="matrix-canvas" aria-hidden="true"></canvas>
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 1: BOOT LOADER
+  ═══════════════════════════════════════════ -->
+  <div id="boot-screen" class="screen active" role="main" aria-label="System boot screen">
+
+    <!-- Floating binary background text -->
+    <div class="binary-bg" aria-hidden="true" id="binary-bg"></div>
+
+    <div class="boot-window" role="dialog" aria-labelledby="boot-title">
+
+      <!-- Window chrome -->
+      <div class="boot-window__chrome">
+        <div class="chrome-controls">
+          <span class="chrome-btn"></span>
+          <span class="chrome-btn"></span>
+          <span class="chrome-btn"></span>
+        </div>
+        <span class="chrome-title">KZN_LABS :: SYSTEM v2.4.1</span>
+        <span class="chrome-status" id="chrome-status">INITIALIZING</span>
+      </div>
+
+      <!-- Top system info bar -->
+      <div class="boot-sysinfo" aria-live="polite">
+        <span id="sys-time" class="mono"></span>
+        <span>NODE_ID: 0x4B5A4E</span>
+        <span>MEM: <span id="mem-counter">0</span>KB / 65536KB</span>
+      </div>
+
+      <!-- Logo area -->
+      <div class="boot-logo" aria-label="KZN Labs logo">
+        <pre class="boot-logo__ascii" aria-hidden="true">
+██╗  ██╗███████╗███╗   ██╗
+██║ ██╔╝╚══███╔╝████╗  ██║
+█████╔╝   ███╔╝ ██╔██╗ ██║
+██╔═██╗  ███╔╝  ██║╚██╗██║
+██║  ██╗███████╗██║ ╚████║
+╚═╝  ╚═╝╚══════╝╚═╝  ╚═══╝
+        </pre>
+        <div class="boot-logo__sub">
+          <span class="glitch-text" data-text="LABS // BLOCKCHAIN R&D COLLECTIVE">LABS // BLOCKCHAIN R&amp;D COLLECTIVE</span>
+        </div>
+      </div>
+
+      <!-- Download / progress area -->
+      <div class="boot-progress-area" aria-live="polite" aria-atomic="true">
+
+        <div class="boot-log" id="boot-log" aria-label="Boot log messages">
+          <!-- Injected by JS -->
+        </div>
+
+        <div class="boot-bar-wrap">
+          <div class="boot-bar-label">
+            <span id="bar-task">SYSTEM INITIALIZATION</span>
+            <span id="bar-pct">0%</span>
+          </div>
+          <div class="boot-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Loading progress">
+            <div class="boot-bar__fill" id="boot-bar-fill"></div>
+            <div class="boot-bar__blocks" id="boot-bar-blocks" aria-hidden="true"></div>
+          </div>
+          <div class="boot-bar-meta mono">
+            <span id="bar-speed">0 KB/s</span>
+            <span id="bar-eta">ETA: --s</span>
+            <span id="bar-blocks-count">0 / 64 BLOCKS</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Skip hint -->
+      <div class="boot-skip mono" aria-label="Skip loading">
+        [ PRESS <kbd>ENTER</kbd> OR CLICK TO SKIP ]
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 2: ACCESS GRANTED TRANSITION
+  ═══════════════════════════════════════════ -->
+  <div id="access-screen" class="screen" role="status" aria-label="Access granted">
+    <div class="access-inner">
+      <div class="access-lines" id="access-lines" aria-live="polite">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 3: MAIN TERMINAL
+  ═══════════════════════════════════════════ -->
+  <div id="terminal-screen" class="screen" role="main" aria-label="KZN Labs terminal interface">
+
+    <!-- Top status bar -->
+    <div class="term-statusbar" aria-label="Terminal status bar">
+      <div class="term-statusbar__left">
+        <span class="term-logo-text">kzn<strong>labs</strong><span class="dot-red">.</span></span>
+        <span class="sep">|</span>
+        <span class="mono" id="term-time"></span>
+      </div>
+      <div class="term-statusbar__right">
+        <span class="mono status-badge online">◉ MAINNET LIVE</span>
+        <span class="mono status-badge">BLOCK: <span id="block-counter">21874332</span></span>
+        <span class="mono status-badge">GAS: <span id="gas-counter">12</span> GWEI</span>
+      </div>
+    </div>
+
+    <!-- Terminal output area -->
+    <div class="term-body" id="term-body" aria-live="polite" aria-label="Terminal output">
+      <!-- Injected by JS -->
+    </div>
+
+    <!-- Command input row -->
+    <div class="term-input-row" id="term-input-row" role="form" aria-label="Command input">
+      <span class="prompt" aria-hidden="true">kzn@labs:~$&nbsp;</span>
+      <div class="input-wrap">
+        <span class="input-text" id="input-display" aria-live="off"></span>
+        <span class="cursor-blink" aria-hidden="true">█</span>
+      </div>
+      <!-- Hidden real input for capturing keystrokes -->
+      <input
+        type="text"
+        id="cmd-input"
+        class="real-input"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Enter command"
+      />
+    </div>
+
+    <!-- Command hints bar -->
+    <div class="term-hints" id="term-hints" aria-label="Available commands">
+      <span class="mono dim">CMDS:</span>
+      <button class="hint-btn" data-cmd="help">help</button>
+      <button class="hint-btn" data-cmd="about">about</button>
+      <button class="hint-btn" data-cmd="projects">projects</button>
+      <button class="hint-btn" data-cmd="services">services</button>
+      <button class="hint-btn" data-cmd="stack">stack</button>
+      <button class="hint-btn" data-cmd="contact">contact</button>
+      <button class="hint-btn" data-cmd="clear">clear</button>
+    </div>
+
+  </div>
+
+  <script src="kzn_script.js"></script>
+</body>
+</html>
